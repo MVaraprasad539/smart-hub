@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Link Hub – Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="container">
+
+  <h1>Smart Link Hub</h1>
+  <p class="subtitle">Create and manage smart links</p>
+
+  <!-- FORM -->
+  <div class="card">
+    <h3 id="formTitle">Add Link</h3>
+
+    <label>Link Name</label>
+    <input id="linkName" placeholder="WhatsApp, Portfolio" />
+
+    <label>Link URL</label>
+    <input id="linkUrl" placeholder="https://example.com" />
+
+    <label>Device Rule</label>
+    <select id="rule">
+      <option value="always">All devices</option>
+      <option value="mobile">Mobile only</option>
+      <option value="desktop">Desktop only</option>
+    </select>
+
+    <button id="toggleRules" class="secondary">▸ Advanced Rules</button>
+
+    <div id="advancedRules" class="hidden">
+      <label>Country</label>
+      <select id="countryCode">
+        <option value="">All countries</option>
+        <option value="IN">India</option>
+        <option value="US">United States</option>
+        <option value="UK">United Kingdom</option>
+        <option value="CA">Canada</option>
+        <option value="AU">Australia</option>
+      </select>
+
+      <label>Active Time</label>
+      <div class="row">
+        <input type="time" id="startTime">
+        <span>→</span>
+        <input type="time" id="endTime">
+      </div>
+    </div>
+
+    <p id="formError" class="error hidden"></p>
+
+    <button id="saveBtn">Save Link</button>
+  </div>
+
+  <!-- LINKS -->
+  <div class="card">
+    <h3>Your Links</h3>
+    <div id="linksList">Loading...</div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="card">
+    <h3>Analytics</h3>
+    <div id="analyticsSummary">Loading analytics...</div>
+
+    <table>
+      <thead>
+        <tr><th>Link</th><th>Clicks</th></tr>
+      </thead>
+      <tbody id="analyticsTable"></tbody>
+    </table>
+  </div>
+
+  <!-- HUB URL -->
+  <div class="card">
+    <h3>Public Hub URL</h3>
+    <p id="hubUrl" class="hub-link">Loading...</p>
+  </div>
+
+</div>
+
+<script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

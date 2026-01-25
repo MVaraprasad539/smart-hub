@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🚀 Smart Link Hub
 
 Smart Link Hub is a rule-based link management platform that generates a **single public hub URL** to host multiple user-defined links.  
@@ -141,3 +142,6 @@ The dashboard provides real-time analytics, including:
 
 Smart Link Hub delivers an intelligent, analytics-driven link management solution that fully satisfies all functional and non-functional requirements of the problem statement.
 The project demonstrates scalable design, rule-based decision logic, and real-world usability using a modern serverless backend.
+=======
+# infinityhubs
+>>>>>>> 06c9d279ab26ddd70eb1d70e22cf8465ce108577

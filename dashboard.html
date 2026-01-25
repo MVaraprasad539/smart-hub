@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <title>Smart Link Hub – Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
 
 <div class="container">
@@ -55,10 +57,28 @@
     <button id="saveBtn">Save Link</button>
   </div>
 
-  <!-- LINKS -->
+  <!-- YOUR LINKS -->
   <div class="card">
     <h3>Your Links</h3>
+    <p class="muted">Edit or delete your links</p>
     <div id="linksList">Loading...</div>
+  </div>
+
+  <!-- PUBLIC HUB URL + QR -->
+  <div class="card">
+    <h3>Public Hub URL</h3>
+
+    <p id="hubUrl" class="hub-link">Loading...</p>
+
+    <p class="muted" style="margin-top:10px">
+      Scan to open hub
+    </p>
+
+    <div id="qrCode" style="margin-top:10px"></div>
+
+    <button id="downloadQrBtn" class="secondary" style="margin-top:12px">
+      Download QR
+    </button>
   </div>
 
   <!-- ANALYTICS -->
@@ -68,20 +88,26 @@
 
     <table>
       <thead>
-        <tr><th>Link</th><th>Clicks</th></tr>
+        <tr>
+          <th>Link</th>
+          <th>Clicks</th>
+        </tr>
       </thead>
       <tbody id="analyticsTable"></tbody>
     </table>
-  </div>
 
-  <!-- HUB URL -->
-  <div class="card">
-    <h3>Public Hub URL</h3>
-    <p id="hubUrl" class="hub-link">Loading...</p>
+    <button id="exportAnalyticsBtn" class="secondary" style="margin-top:12px">
+      Export Analytics
+    </button>
   </div>
 
 </div>
 
+<!-- QR LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<!-- DASHBOARD LOGIC -->
 <script type="module" src="js/dashboard.js"></script>
+
 </body>
 </html>

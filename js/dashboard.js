@@ -12,7 +12,8 @@ import {
   orderBy
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-/* FIREBASE */
+/* ================= FIREBASE ================= */
+
 const firebaseConfig = {
   apiKey: "AIzaSyB5omZ1FnrxvsnBzd1wXKdmnbp0x9JWPl0",
   authDomain: "smart-hub-faf71.firebaseapp.com",
@@ -25,14 +26,16 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-/* HUB ID */
+/* ================= HUB ID ================= */
+
 let hubId = localStorage.getItem("hubId");
 if (!hubId) {
   hubId = Date.now().toString();
   localStorage.setItem("hubId", hubId);
 }
 
-/* ELEMENTS */
+/* ================= ELEMENTS ================= */
+
 const nameInput = document.getElementById("linkName");
 const urlInput = document.getElementById("linkUrl");
 const ruleSelect = document.getElementById("rule");
@@ -40,45 +43,104 @@ const countryInput = document.getElementById("countryCode");
 const startTimeInput = document.getElementById("startTime");
 const endTimeInput = document.getElementById("endTime");
 const saveBtn = document.getElementById("saveBtn");
-const listEl = document.getElementById("linksList");
 const hubUrlEl = document.getElementById("hubUrl");
 const formTitle = document.getElementById("formTitle");
 const errorEl = document.getElementById("formError");
+const analyticsSummary = document.getElementById("analyticsSummary");
+const analyticsTable = document.getElementById("analyticsTable");
+const linksList = document.getElementById("linksList");
 
-hubUrlEl.textContent = `${window.location.origin}/hub.html?id=${hubId}`;
+/* NEW: HUB CUSTOMIZATION */
+const descriptionInput = document.getElementById("hubDescription");
+const themeInput = document.getElementById("hubTheme");
 
-document.getElementById("toggleRules").onclick = () =>
+/* ================= HUB URL ================= */
+
+const hubUrl = `${window.location.origin}/hub.html?id=${hubId}`;
+hubUrlEl.textContent = hubUrl;
+
+/* ================= QR CODE ================= */
+
+window.addEventListener("load", () => {
+  const qrBox = document.getElementById("qrCode");
+  if (!qrBox || typeof QRCode === "undefined") return;
+
+  qrBox.innerHTML = "";
+  new QRCode(qrBox, {
+    text: hubUrl,
+    width: 160,
+    height: 160,
+    colorDark: "#00c853",
+    colorLight: "#000000",
+    correctLevel: QRCode.CorrectLevel.H
+  });
+});
+
+/* ================= TOGGLE RULES ================= */
+
+document.getElementById("toggleRules").onclick = () => {
   document.getElementById("advancedRules").classList.toggle("hidden");
+};
+
+/* ================= HELPERS ================= */
+
+function isValidUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 let editId = null;
 
-/* LOAD LINKS */
+/* ================= LOAD HUB SETTINGS ================= */
+
+async function loadHubSettings() {
+  const snap = await getDoc(doc(db, "hubs", hubId));
+  if (!snap.exists()) return;
+
+  const data = snap.data();
+  if (descriptionInput) descriptionInput.value = data.description || "";
+  if (themeInput) themeInput.value = data.theme || "dark";
+}
+
+/* ================= LOAD LINKS ================= */
+
 async function loadLinks() {
-  listEl.innerHTML = "";
-  const q = query(collection(db, "hubs", hubId, "links"), orderBy("createdAt"));
+  linksList.innerHTML = "";
+
+  const q = query(
+    collection(db, "hubs", hubId, "links"),
+    orderBy("createdAt")
+  );
+
   const snap = await getDocs(q);
 
   if (snap.empty) {
-    listEl.innerHTML = "<p>No links added.</p>";
+    linksList.innerHTML = "<p class='muted'>No links added yet.</p>";
     return;
   }
 
   snap.forEach(d => {
     const data = d.data();
-    const div = document.createElement("div");
-    div.className = "list-item";
-    div.innerHTML = `
+
+    const row = document.createElement("div");
+    row.className = "list-item";
+
+    row.innerHTML = `
       <div>
         <strong>${data.name}</strong>
         <div class="muted">${data.url}</div>
       </div>
-      <div>
-        <button class="edit">Edit</button>
-        <button class="delete">Delete</button>
+      <div class="actions">
+        <button class="secondary edit">Edit</button>
+        <button class="danger delete">Delete</button>
       </div>
     `;
 
-    div.querySelector(".edit").onclick = () => {
+    row.querySelector(".edit").onclick = () => {
       editId = d.id;
       nameInput.value = data.name;
       urlInput.value = data.url;
@@ -90,25 +152,33 @@ async function loadLinks() {
       saveBtn.textContent = "Update Link";
     };
 
-    div.querySelector(".delete").onclick = async () => {
+    row.querySelector(".delete").onclick = async () => {
+      if (!confirm("Delete this link?")) return;
       await deleteDoc(doc(db, "hubs", hubId, "links", d.id));
       loadLinks();
       loadAnalytics();
     };
 
-    listEl.appendChild(div);
+    linksList.appendChild(row);
   });
 }
 
-/* SAVE */
+/* ================= SAVE LINK ================= */
+
 saveBtn.onclick = async () => {
   errorEl.classList.add("hidden");
 
-  if (!nameInput.value || !urlInput.value) {
-    errorEl.textContent = "Name and URL are required";
+  if (!nameInput.value || !isValidUrl(urlInput.value)) {
+    errorEl.textContent = "Enter a valid name and URL (http/https)";
     errorEl.classList.remove("hidden");
     return;
   }
+
+  /* SAVE HUB CUSTOMIZATION (SAFE) */
+  await updateDoc(doc(db, "hubs", hubId), {
+    description: descriptionInput?.value || "",
+    theme: themeInput?.value || "dark"
+  });
 
   const payload = {
     name: nameInput.value,
@@ -136,33 +206,78 @@ saveBtn.onclick = async () => {
     await addDoc(collection(db, "hubs", hubId, "links"), payload);
   }
 
-  nameInput.value = urlInput.value = countryInput.value = "";
-  startTimeInput.value = endTimeInput.value = "";
+  nameInput.value = "";
+  urlInput.value = "";
+  countryInput.value = "";
+  startTimeInput.value = "";
+  endTimeInput.value = "";
 
   loadLinks();
   loadAnalytics();
 };
 
-/* ANALYTICS */
+/* ================= ANALYTICS ================= */
+
 async function loadAnalytics() {
   const hubSnap = await getDoc(doc(db, "hubs", hubId));
   const visits = hubSnap.exists() ? hubSnap.data().visits || 0 : 0;
 
   const snap = await getDocs(collection(db, "hubs", hubId, "links"));
-  const links = snap.docs.map(d => d.data()).sort((a,b)=>b.clicks-a.clicks);
+  const links = snap.docs.map(d => d.data()).sort((a, b) => b.clicks - a.clicks);
 
-  document.getElementById("analyticsSummary").innerHTML = `
+  analyticsSummary.innerHTML = `
     <p><b>Total Hub Visits:</b> ${visits}</p>
-    <p><b>Top Link:</b> ${links[0]?.name || "-"} (${links[0]?.clicks || 0})</p>
-    <p><b>Least Link:</b> ${links.at(-1)?.name || "-"} (${links.at(-1)?.clicks || 0})</p>
+    <p><b>Top Link:</b> ${links[0]?.name || "-"}</p>
+    <p><b>Least Link:</b> ${links.at(-1)?.name || "-"}</p>
   `;
 
-  const tbody = document.getElementById("analyticsTable");
-  tbody.innerHTML = "";
-  links.forEach(l=>{
-    tbody.innerHTML += `<tr><td>${l.name}</td><td>${l.clicks}</td></tr>`;
+  analyticsTable.innerHTML = "";
+  links.forEach(l => {
+    analyticsTable.innerHTML += `
+      <tr>
+        <td>${l.name}</td>
+        <td>${l.clicks}</td>
+      </tr>
+    `;
   });
 }
 
+/* ================= EXPORT ANALYTICS ================= */
+
+document.getElementById("exportAnalyticsBtn")?.addEventListener("click", () => {
+  const rows = document.querySelectorAll("#analyticsTable tr");
+  if (!rows.length) return alert("No analytics data to export");
+
+  let csv = "Link Name,Clicks\n";
+  rows.forEach(row => {
+    const cols = row.querySelectorAll("td");
+    csv += `${cols[0].innerText.replace(/,/g, "")},${cols[1].innerText}\n`;
+  });
+
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "analytics-report.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ================= DOWNLOAD QR ================= */
+
+document.getElementById("downloadQrBtn")?.addEventListener("click", () => {
+  const qrImg = document.querySelector("#qrCode img");
+  if (!qrImg) return alert("QR not ready yet");
+
+  const a = document.createElement("a");
+  a.href = qrImg.src;
+  a.download = "hub-qr.png";
+  a.click();
+});
+
+/* ================= INIT ================= */
+
+loadHubSettings();
 loadLinks();
 loadAnalytics();
